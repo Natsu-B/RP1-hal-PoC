@@ -35,12 +35,47 @@ The minimal example now exercises the first HAL API surface:
 - `gpio.pin::<0>().into_output()` type-checks as an owned GPIO output pin.
 - the loop calls `ConfiguredPin::toggle()` and `mailbox::poll()`.
 
-These are skeleton APIs. GPIO configuration and output methods are currently
-no-op because the RP1 GPIO register offsets have not yet been verified against
-the RP1 datasheet and Linux DTB. The mailbox module is also a version responder
-skeleton only: it exposes the non-PIO firmware version shape and reports
-`GET_FEATURE("PIO ")` as unsupported, but it is not connected to an RP1 mailbox
-shared buffer yet.
+GPIO output and input now use RP1 MMIO through IO_BANK0, SYS_RIO0, and
+PADS_BANK0. `set_high`, `set_low`, and `toggle` write the SYS_RIO atomic SET,
+CLEAR, and XOR aliases, so they do not perform read-modify-write on `RIO_OUT`.
+The mailbox module is still a version responder skeleton only: it exposes the
+non-PIO firmware version shape and reports `GET_FEATURE("PIO ")` as unsupported,
+but it is not connected to an RP1 mailbox shared buffer yet.
+
+GPIO scope:
+
+- supported pins: GPIO0..GPIO27, bank0 only
+- supported modes: input, output, basic function select
+- output methods: `set_high`, `set_low`, `toggle`
+- input methods: `is_high`, `is_low`
+- default output value: `into_output()` preserves the existing `RIO_OUT` bit and
+  only enables output
+- function select values follow Raspberry Pi `pinctrl-rp1.c`: SYS_RIO/GPIO is
+  function 5, PROC_RIO is function 6, and PIO is function 7
+
+Not implemented yet:
+
+- pull-up/down API
+- drive strength API
+- slew rate API
+- interrupt API
+- debounce/filter API
+- mailbox transport
+
+The current register offsets are based on Raspberry Pi `pinctrl-rp1.c` and the
+RP1 peripheral address map:
+
+```text
+IO_BANK0_BASE   = 0x400d0000
+SYS_RIO0_BASE   = 0x400e0000
+PADS_BANK0_BASE = 0x400f0000
+GPIO_CTRL(N)    = IO_BANK0_BASE + 0x004 + 8 * N
+RIO_OUT         = SYS_RIO0_BASE + 0x00
+RIO_OE          = SYS_RIO0_BASE + 0x04
+RIO_NOSYNC_IN   = SYS_RIO0_BASE + 0x08
+RIO_SYNC_IN     = SYS_RIO0_BASE + 0x0c
+PAD(N)          = PADS_BANK0_BASE + 0x004 + 4 * N
+```
 
 Manual build fallback:
 
@@ -64,6 +99,16 @@ Or build and attach the note in one step:
 nix develop -c tools/build-minimal-note.sh
 ```
 
+Build the GPIO blink example with the same cargo-rp1 flow:
+
+```sh
+nix develop -c cargo run -p cargo-rp1 -- build --example gpio_blink
+```
+
+`examples/gpio_blink` toggles `gpio.pin::<0>()`. Change the const generic pin
+number in the example to match the GPIO that is safely wired on the target
+board.
+
 The firmware linker places all loadable segments in RP1 SRAM starting at
 `0x20000000`, so `RP1-bootloader-PoC` can materialize the ELF into a contiguous
 bootstrap image.
@@ -77,12 +122,17 @@ reported `Rp1ImageInvalid`. The runtime linker script now keeps `.vector_table`,
 The minimal owner bitmap generated from `examples/minimal/rp1.toml` is:
 
 ```text
-owner_rp1      = 0x343
-owner_linux    = 0x3c
-owner_disabled = 0x80
+owner_rp1      = 0xc0
+owner_linux    = 0x33f
+owner_disabled = 0x0
 mailbox         = 0x1
 version_kind    = 0
 ```
+
+This is the Linux handoff policy used by the TFTP reload smoke path:
+`gpio`, `uart0`, `uart1`, `i2c0`, `i2c1`, `spi0`, `dma`, and `timer` are
+Linux-owned; `pio0` and `pio1` remain RP1-owned because Linux PIO ownership is
+not accepted by the current policy validator.
 
 To smoke-test the ELF with `RP1-bootloader-PoC`, copy the note-attached ELF to
 the TFTP root as `RP1.elf` and boot a TFTP-enabled PoC image:
@@ -94,7 +144,10 @@ cp target/rp1/release/RP1.elf /opt/rpi-cm5-hack/tftpboot/RP1.elf
 Expected UART markers:
 
 ```text
-[RP1NOTE] valid: owner_rp1=0x343 owner_linux=0x3c owner_disabled=0x80 mailbox=0x1 version_kind=0
+[RP1NOTE] valid: owner_rp1=0xc0 owner_linux=0x33f owner_disabled=0x0 mailbox=0x1 version_kind=0
+[RP1NOTE] owner gpio=linux
+[RP1NOTE] owner pio0=rp1
+[RP1NOTE] owner pio1=rp1
 [RP1ELF] load_base=0x20000000 image_len=... entry=0x20000069 stack=0x100030d0
 [RP1BOOT] proc0 started
 ```

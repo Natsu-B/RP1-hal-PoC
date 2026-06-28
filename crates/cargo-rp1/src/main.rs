@@ -44,19 +44,12 @@ fn main() -> Result<()> {
 }
 
 fn build(args: BuildArgs) -> Result<()> {
-    if args.example != "minimal" {
-        bail!(
-            "unsupported example `{}`; only `minimal` is wired up",
-            args.example
-        );
-    }
-
     let root = std::env::current_dir().context("read current directory")?;
-    let example_dir = root.join("examples").join("minimal");
+    let package = example_package(&args.example)?;
+    let example_dir = root.join("examples").join(&args.example);
     let config_path = example_dir.join("rp1.toml");
     let config = rp1_build::parse_config(&config_path)
         .map_err(|err| anyhow::anyhow!("parse {}: {err}", config_path.display()))?;
-    let package = "rp1-example-minimal";
     let raw_elf = root
         .join("target")
         .join(TARGET)
@@ -96,6 +89,14 @@ fn build(args: BuildArgs) -> Result<()> {
         check.load_start, check.load_end
     );
     Ok(())
+}
+
+fn example_package(example: &str) -> Result<&'static str> {
+    match example {
+        "minimal" => Ok("rp1-example-minimal"),
+        "gpio_blink" => Ok("rp1-example-gpio-blink"),
+        _ => bail!("unsupported example `{example}`; supported examples: minimal, gpio_blink"),
+    }
 }
 
 fn run(command: &mut Command) -> Result<()> {

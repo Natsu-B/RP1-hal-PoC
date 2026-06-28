@@ -215,6 +215,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rp1-example-gpio-blink"
+version = "0.1.0"
+dependencies = [
+ "rp1-build",
+ "rp1-hal",
+ "rp1-rt",
+]
+
+[[package]]
 name = "rp1-example-minimal"
 version = "0.1.0"
 dependencies = [
