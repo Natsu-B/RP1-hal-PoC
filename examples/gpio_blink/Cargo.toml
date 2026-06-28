@@ -1,0 +1,12 @@
+[package]
+name = "rp1-example-gpio-blink"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[dependencies]
+rp1-hal = { path = "../../crates/rp1-hal" }
+rp1-rt = { path = "../../crates/rp1-rt" }
+
+[build-dependencies]
+rp1-build = { path = "../../crates/rp1-build" }

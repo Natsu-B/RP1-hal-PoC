@@ -1,0 +1,18 @@
+[firmware]
+name = "gpio_blink"
+
+[linux]
+mailbox = true
+pio = false
+
+[owner]
+gpio = "linux"
+uart0 = "linux"
+uart1 = "linux"
+i2c0 = "linux"
+i2c1 = "linux"
+spi0 = "linux"
+pio0 = "rp1"
+pio1 = "rp1"
+dma = "linux"
+timer = "linux"
