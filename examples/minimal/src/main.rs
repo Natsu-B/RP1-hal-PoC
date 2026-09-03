@@ -1365,6 +1365,11 @@ struct PcieTransitionSummary {
     irq53_first_pending_monitor2: u32,
     irq53_edges: u32,
     irq53_last_pending: bool,
+    first_intr: u32,
+    first_inte: u32,
+    first_intf: u32,
+    first_ints: u32,
+    first_ispr1: u32,
     intr_or: u32,
     ints_or: u32,
     dbi_view_last: u32,
@@ -1397,6 +1402,11 @@ impl PcieTransitionSummary {
             irq53_first_pending_monitor2: 0,
             irq53_edges: 0,
             irq53_last_pending: false,
+            first_intr: 0,
+            first_inte: 0,
+            first_intf: 0,
+            first_ints: 0,
+            first_ispr1: 0,
             intr_or: 0,
             ints_or: 0,
             dbi_view_last: 0,
@@ -1557,6 +1567,11 @@ fn write_scmi_telemetry(uart: &mut Uart0Tx, heartbeat: u32, pcie: &PcieTransitio
     write_field(uart, b"irq53_first_us", pcie.irq53_first_pending_us);
     write_field(uart, b"irq53_first_mon", pcie.irq53_first_pending_monitor2);
     write_field(uart, b"irq53_edges", pcie.irq53_edges);
+    write_field(uart, b"first_intr", pcie.first_intr);
+    write_field(uart, b"first_inte", pcie.first_inte);
+    write_field(uart, b"first_intf", pcie.first_intf);
+    write_field(uart, b"first_ints", pcie.first_ints);
+    write_field(uart, b"first_ispr1", pcie.first_ispr1);
     write_field(uart, b"intr_or", pcie.intr_or);
     write_field(uart, b"ints_or", pcie.ints_or);
     write_field(uart, b"dbi_view", pcie.dbi_view_last);
@@ -1602,6 +1617,10 @@ const SCMI_PCIE_MONITOR2: *const u32 = 0x4010_81a4 as *const u32;
 #[cfg(all(target_arch = "arm", feature = "scmi-uart-coexist"))]
 const SCMI_PCIE_INTR: *const u32 = 0x4010_81a8 as *const u32;
 #[cfg(all(target_arch = "arm", feature = "scmi-uart-coexist"))]
+const SCMI_PCIE_INTE: *const u32 = 0x4010_81ac as *const u32;
+#[cfg(all(target_arch = "arm", feature = "scmi-uart-coexist"))]
+const SCMI_PCIE_INTF: *const u32 = 0x4010_81b0 as *const u32;
+#[cfg(all(target_arch = "arm", feature = "scmi-uart-coexist"))]
 const SCMI_PCIE_INTS: *const u32 = 0x4010_81b4 as *const u32;
 #[cfg(all(target_arch = "arm", feature = "scmi-uart-coexist"))]
 const SCMI_PCIE_CLASS_REVISION: *const u32 = 0x4010_9008 as *const u32;
@@ -1638,6 +1657,19 @@ fn sample_pcie_transition(
 ) {
     unsafe {
         let monitor2 = core::ptr::read_volatile(SCMI_PCIE_MONITOR2);
+        if summary.samples == 0 {
+            let intr = core::ptr::read_volatile(SCMI_PCIE_INTR);
+            summary.first_intr = intr;
+            summary.first_inte = core::ptr::read_volatile(SCMI_PCIE_INTE);
+            summary.first_intf = core::ptr::read_volatile(SCMI_PCIE_INTF);
+            let ints = core::ptr::read_volatile(SCMI_PCIE_INTS);
+            summary.first_ints = ints;
+            let nvic_ispr1 = core::ptr::read_volatile(SCMI_NVIC_ISPR1);
+            summary.first_ispr1 = nvic_ispr1;
+            let dbi_view = summary.dbi_view_last;
+            summary.observe(elapsed_us, monitor2, nvic_ispr1, intr, ints, dbi_view, None);
+            return;
+        }
         let nvic_ispr1 = core::ptr::read_volatile(SCMI_NVIC_ISPR1);
         if monitor_only {
             let dbi_view = summary.dbi_view_last;
