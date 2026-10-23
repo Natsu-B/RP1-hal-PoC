@@ -10,6 +10,8 @@ use rp1_rt as _;
 
 #[cfg(all(target_arch = "arm", feature = "freertos-r1"))]
 mod freertos_r1;
+#[cfg(all(target_arch = "arm", feature = "sram-pcie-probe"))]
+mod sram_pcie_probe;
 
 #[cfg(all(target_arch = "arm", feature = "freertos-scmi-readonly", not(any(feature = "freertos-r2-spi", feature = "freertos-r2-i2c-nack", feature = "freertos-r2-uart", feature = "freertos-r2-mixed"))))]
 mod scmi_cold_clock;
@@ -10555,6 +10557,8 @@ mod amp_resources { include!(concat!(env!("OUT_DIR"), "/amp-policy/resources.rs"
 #[cfg(target_arch = "arm")]
 #[rp1_hal::main]
 fn main(mut p: Peripherals) -> ! {
+    #[cfg(feature = "sram-pcie-probe")]
+    sram_pcie_probe::launch_proc1();
     #[cfg(feature = "freertos-amp-bulk")]
     let (p, linux_handoff) = amp_resources::Resources::partition(p);
     // Sole cold R1 prerequisite, before even GPIO's PROC_MISC reset release.

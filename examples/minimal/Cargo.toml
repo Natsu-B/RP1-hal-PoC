@@ -15,6 +15,8 @@ rp1-build = { path = "../../crates/rp1-build" }
 
 [features]
 default = []
+# Diagnostic: 2 s shared-SRAM sampler from ISRAM at the top of main, then park.
+sram-pcie-probe = []
 freertos-r1 = ["state5-composite-boundary", "rp1-rt/freertos", "dep:rp1-freertos"]
 freertos-scmi-readonly = ["freertos-r1", "rp1-hal/scmi-clock", "rp1-rt/scmi-irq57-candidate", "uart0-functional-clock-before-reset-done"]
 freertos-scmi-readonly-mixed = ["freertos-scmi-readonly", "freertos-r2-mixed"]
