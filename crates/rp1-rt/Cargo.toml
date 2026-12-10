@@ -13,6 +13,7 @@ debug-mailbox-layout = ["debug-stack-low"]
 debug-mailbox-init = ["debug-mailbox-layout"]
 debug-stub = ["pcie-ep-init", "debug-snapshot", "debug-mailbox-init"]
 uart0-rx-irq = []
+expected-fault-recovery = []
 
 [dependencies]
 rp1-abi = { path = "../rp1-abi" }

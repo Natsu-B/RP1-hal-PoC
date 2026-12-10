@@ -146,6 +146,15 @@ impl Pwm0Channel0 {
     pub fn snapshot(&self) -> Pwm0Snapshot {
         snapshot_pwm0()
     }
+
+    pub fn stop(&mut self) -> Result<(), Pwm0Error> {
+        reg(PWM_GLOBAL_CTRL).modify(|value| value & !PWM_GLOBAL_CH0_ENABLE);
+        dsb_sy();
+        if reg(PWM_GLOBAL_CTRL).read() & PWM_GLOBAL_CH0_ENABLE != 0 {
+            return Err(Pwm0Error::PwmReadback);
+        }
+        Ok(())
+    }
 }
 
 fn snapshot_pwm0() -> Pwm0Snapshot {

@@ -17,10 +17,54 @@ endpoint-clock-only = []
 state3-composite-boundary = ["endpoint-clock-only"]
 state5-composite-boundary = ["state3-composite-boundary"]
 bar2-readonly-handshake = ["state5-composite-boundary", "debug-mailbox-layout"]
+inbound-monitor-block-proof = ["bar2-readonly-handshake"]
+rp1-pcie-4k-protection-proof = ["inbound-monitor-block-proof"]
+rp1-pcie-64k-hole-proof = ["rp1-pcie-4k-protection-proof"]
+cortex-m3-option-proof = ["bar2-readonly-handshake"]
+boot-rom-readonly-proof = ["bar2-readonly-handshake"]
+boot-rom-dump-proof = ["boot-rom-readonly-proof"]
+boot-rom-boundary-proof = ["bar2-readonly-handshake"]
+proc1-boot-rom-proof = ["bar2-readonly-handshake"]
+dual-core-memory-proof = ["bar2-readonly-handshake"]
+proc-local-memory-proof = ["bar2-readonly-handshake"]
+expected-fault-recovery-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+shared-sram-bitband-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+internal-memory-boundary-read-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+shared-sram-64k-mirror-readonly-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+shared-sram-alias-window-extent-readonly-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+shared-sram-system-region-alias-readonly-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
+mpu-fault-enforcement-proof = [
+    "bar2-readonly-handshake",
+    "rp1-rt/expected-fault-recovery",
+]
 raw-timer-proof = ["bar2-readonly-handshake"]
+watchdog-proof = ["bar2-readonly-handshake"]
+watchdog-scratch-proof = ["bar2-readonly-handshake"]
+timer-register-proof = ["bar2-readonly-handshake"]
+timer-writable-time-proof = ["bar2-readonly-handshake"]
+uart-reset-irq-map-proof = ["pll-sys-core-lock-only"]
 pll-sys-core-lock-only = ["bar2-readonly-handshake"]
 uart0-reset-only = ["pll-sys-core-lock-only"]
 uart0-functional-clock-before-reset-done = ["uart0-reset-only"]
+rp1-clock-independence-proof = ["uart0-functional-clock-before-reset-done", "spi0-reset-only"]
 uart0-tx-polling-only = ["uart0-functional-clock-before-reset-done"]
 uart0-polled-rx = ["uart0-tx-polling-only"]
 uart0-rx-irq = ["uart0-polled-rx", "rp1-rt/uart0-rx-irq"]
